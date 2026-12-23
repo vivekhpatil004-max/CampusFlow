@@ -1,0 +1,38 @@
+<!DOCTYPE HTML>
+<html>
+    <head>
+        <title>CampusFlow</title>
+    </head>
+<body>
+    <h1>CampusFlow</h1>
+    <h2>Create Your Account</h2>
+
+    <form method="POST" action="/register">
+
+        <label>Name:</label>
+        <input type="text" name="name" placeholder="Enter your name" required>
+        <br><br>
+
+        <label>Email:</label>
+        <input type="email" name="email" placeholder="Enter your email" required>
+        <br><br>
+
+       <label>Password:</label>
+       <input type="password" name="password" placeholder="Create your password" required>
+       <br><br>
+       
+       <label>Role:</label>
+       <select name="role" required>
+            <option value="">Select your role</option>
+            <option value="Student">Student</option>
+            <option value="Faculty">Faculty</option>
+
+       </select>
+       <br><br>
+
+       <button type="submit">Register</button>
+    </form>
+
+    <p>Already have an account?<a href="/login"> Login</a></p>
+</body>   
+</html>
