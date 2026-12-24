@@ -15,6 +15,27 @@ h2
     border:none;
     border-radius:12px;
     transition:0.3s;
+    hight:100%;
+}
+
+.attendance-card
+{
+    background-color:#dbeafe;
+}
+
+.project-card
+{
+     background-color:#dcfce7;
+}
+
+.growth-card
+{
+      background-color:#fef3c7;
+}
+
+.lab-card
+{
+      background-color:#FEE2E2;
 }
 
 .card:hover

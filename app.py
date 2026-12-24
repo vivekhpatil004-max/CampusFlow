@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request
+from flask import Flask, render_template, request, redirect, url_for
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, UserMixin, login_user, logout_user, login_required
@@ -40,7 +40,7 @@ def login():
 
         if user and check_password_hash(user.password,password):
             login_user(user)
-            return "Login successful Welcome " + user.name
+            return redirect(url_for("dashboard"))
 
         else:
             return "Invalid email or password"        
@@ -68,7 +68,9 @@ def register():
         )
         db.session.add(new_user)
         db.session.commit()
-        return "Registration Details received for " + name
+        login_user(new_user)
+
+        return redirect(url_for("dashboard"))
     return render_template("register.html")
 
 
