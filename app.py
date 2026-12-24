@@ -80,7 +80,7 @@ def load_user(user_id):
 @app.route("/dashboard")
 @login_required
 def dashboard():
-    return "Welcome to your CampusFlow Dashboard!"
+    return render_template("dashboard.html")
 
 @app.route("/logout")
 @login_required

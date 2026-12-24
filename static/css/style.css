@@ -1,0 +1,39 @@
+body
+{
+ background-color:#f4f7fb ;
+ font-family: Arial, sans-serif;
+}
+
+h2
+{
+    color:#1f2937;
+    font-weight:bold;
+}
+
+.card
+{
+    border:none;
+    border-radius:12px;
+    transition:0.3s;
+}
+
+.card:hover
+{
+transform:translateY(-5px);
+}
+
+.card-title
+{
+    color:blue;
+    font-weight:bold;
+}
+
+.card-text
+{
+    color:#555;
+}
+
+.btn
+{
+    border-radius:8px;
+}
