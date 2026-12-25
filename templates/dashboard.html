@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 
@@ -15,7 +14,6 @@
 
 <body>
 
-    <!-- Navigation Bar -->
     <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
         <div class="container">
 
@@ -32,8 +30,6 @@
         </div>
     </nav>
 
-
-    <!-- Dashboard Content -->
     <div class="container mt-4">
 
         <h2>Welcome, {{ name }}!</h2>
@@ -52,49 +48,76 @@
 
         {% endif %}
 
-
-        <!-- Dashboard Cards -->
         <div class="row mt-4 g-4">
 
-            <div class="col-md-6 col-lg-3">
-                <div class="card shadow-sm h-100 attendance-card">
-                    <div class="card-body">
-                        <h5 class="card-title">Attendance</h5>
-                        <p class="card-text">Track attendance records.</p>
-                        <a href="#" class="btn btn-primary">View Attendance</a>
-                    </div>
-                </div>
-            </div>
-
-
-            <div class="col-md-6 col-lg-3">
+            <div class="col-md-6 col-lg-4">
                 <div class="card shadow-sm h-100 project-card">
                     <div class="card-body">
                         <h5 class="card-title">Project Connection</h5>
-                        <p class="card-text">Find teammates and collaborate on projects.</p>
+                        <p class="card-text">
+                            Find teammates and collaborate on projects.
+                        </p>
                         <a href="#" class="btn btn-primary">Explore Projects</a>
                     </div>
                 </div>
             </div>
 
-
-            <div class="col-md-6 col-lg-3">
+            <div class="col-md-6 col-lg-4">
                 <div class="card shadow-sm h-100 growth-card">
                     <div class="card-body">
                         <h5 class="card-title">Academic Growth</h5>
-                        <p class="card-text">Monitor academic performance and progress.</p>
+                        <p class="card-text">
+                            Monitor your academic performance and progress.
+                        </p>
                         <a href="#" class="btn btn-primary">View Progress</a>
                     </div>
                 </div>
             </div>
 
-
-            <div class="col-md-6 col-lg-3">
+            <div class="col-md-6 col-lg-4">
                 <div class="card shadow-sm h-100 lab-card">
                     <div class="card-body">
                         <h5 class="card-title">Pending Lab Work</h5>
-                        <p class="card-text">Track pending practical experiments.</p>
+                        <p class="card-text">
+                            Track your pending practical experiments.
+                        </p>
                         <a href="#" class="btn btn-primary">View Lab Work</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-4">
+                <div class="card shadow-sm h-100 courses-card">
+                    <div class="card-body">
+                        <h5 class="card-title">Courses</h5>
+                        <p class="card-text">
+                            View your AIML subjects and course details.
+                        </p>
+                        <a href="#" class="btn btn-primary">Explore Courses</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-4">
+                <div class="card shadow-sm h-100 aptitude-card">
+                    <div class="card-body">
+                        <h5 class="card-title">Aptitude Sessions</h5>
+                        <p class="card-text">
+                            Practice aptitude questions and improve your skills.
+                        </p>
+                        <a href="#" class="btn btn-primary">Start Practice</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-4">
+                <div class="card shadow-sm h-100 milestones-card">
+                    <div class="card-body">
+                        <h5 class="card-title">Student Milestones</h5>
+                        <p class="card-text">
+                            Track your achievements, progress and milestones.
+                        </p>
+                        <a href="#" class="btn btn-primary">View Milestones</a>
                     </div>
                 </div>
             </div>
