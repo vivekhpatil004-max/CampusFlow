@@ -1,7 +1,7 @@
 from flask import Flask, render_template, request, redirect, url_for
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask_sqlalchemy import SQLAlchemy
-from flask_login import LoginManager, UserMixin, login_user, logout_user, login_required
+from flask_login import LoginManager, UserMixin, login_user, logout_user, login_required, current_user 
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = "campusflow-secret-key"
@@ -82,7 +82,7 @@ def load_user(user_id):
 @app.route("/dashboard")
 @login_required
 def dashboard():
-    return render_template("dashboard.html")
+    return render_template("dashboard.html",name=current_user.name, role=current_user.role)
 
 @app.route("/logout")
 @login_required
