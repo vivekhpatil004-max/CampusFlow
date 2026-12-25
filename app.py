@@ -3,7 +3,7 @@ import os
 
 from flask import (
     Flask, render_template, request,
-    redirect, url_for, flash
+    redirect, url_for, flash, abort
 )
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask_sqlalchemy import SQLAlchemy
@@ -151,18 +151,57 @@ def register():
     return render_template("register.html")
 
 
-# ---------------- DASHBOARD ----------------
+
+
+# ---------------- DASHBOARD ROUTING ----------------
 
 @app.route("/dashboard")
 @login_required
 def dashboard():
 
+    role = current_user.role.strip().lower()
+
+    if role == "student":
+        return redirect(url_for("student_dashboard"))
+
+    elif role == "faculty":
+        return redirect(url_for("faculty_dashboard"))
+
+    abort(403)
+
+
+# ---------------- STUDENT DASHBOARD ----------------
+
+@app.route("/student/dashboard")
+@login_required
+def student_dashboard():
+
+    if current_user.role.strip().lower() != "student":
+        abort(403)
+
     return render_template(
         "dashboard.html",
         name=current_user.name,
-        role=current_user.role
+        role="Student",
+        dashboard_type="student"
     )
 
+
+# ---------------- FACULTY DASHBOARD ----------------
+
+@app.route("/faculty/dashboard")
+@login_required
+def faculty_dashboard():
+
+    if current_user.role.strip().lower() != "faculty":
+        abort(403)
+
+    return render_template(
+        "dashboard.html",
+        name=current_user.name,
+        role="Faculty",
+        dashboard_type="faculty"
+    )
 
 # ---------------- LOGOUT ----------------
 
