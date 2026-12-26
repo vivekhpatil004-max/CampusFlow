@@ -17,15 +17,21 @@ h2
     transition:0.3s;
     hight:100%;
 }
-
-.attendance-card
-{
-    background-color:#dbeafe;
-}
-
 .project-card
 {
      background-color:#dcfce7;
+}
+
+.courses-card {
+    background-color: #E0E7FF;
+}
+
+.aptitude-card {
+    background-color: #FCE7F3;
+}
+
+.milestones-card {
+    background-color: #D1FAE5;
 }
 
 .growth-card
