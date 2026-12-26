@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 
@@ -57,7 +58,7 @@
                         <p class="card-text">
                             Find teammates and collaborate on projects.
                         </p>
-                        <a href="#" class="btn btn-primary">Explore Projects</a>
+                        <a href="{{ url_for('projects') }}" class="btn btn-primary">Explore Projects</a>
                     </div>
                 </div>
             </div>
@@ -74,17 +75,45 @@
                 </div>
             </div>
 
-            <div class="col-md-6 col-lg-4">
+           
+             <div class="col-md-6 col-lg-4">
                 <div class="card shadow-sm h-100 lab-card">
                     <div class="card-body">
-                        <h5 class="card-title">Pending Lab Work</h5>
-                        <p class="card-text">
-                            Track your pending practical experiments.
-                        </p>
-                        <a href="#" class="btn btn-primary">View Lab Work</a>
+
+                       {% if dashboard_type == "student" %}
+
+                            <h5 class="card-title">Pending Lab Work</h5>
+
+                            <p class="card-text">
+                                View your assignments and track your pending work.
+                           </p>
+
+                            <a href="{{ url_for('assignments') }}" class="btn btn-primary">
+                              View Assignments
+                           </a>
+
+                       {% elif dashboard_type == "faculty" %}
+
+                            <h5 class="card-title">Assign Assignments</h5>
+
+                            <p class="card-text">
+                              Create new assignments and manage previously uploaded assignments.
+                           </p>
+
+                          <a href="{{ url_for('add_assignment') }}" class="btn btn-primary mb-2">
+                             Add Assignment
+                          </a>
+
+                          <a href="{{ url_for('assignments') }}" class="btn btn-success mb-2">
+                             View Uploaded Assignments
+                          </a>
+
+                        {% endif %}
+
                     </div>
-                </div>
-            </div>
+               </div>
+           </div>
+
 
             <div class="col-md-6 col-lg-4">
                 <div class="card shadow-sm h-100 courses-card">
@@ -123,7 +152,6 @@
             </div>
 
         </div>
-
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>

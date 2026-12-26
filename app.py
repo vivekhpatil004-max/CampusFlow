@@ -1,4 +1,3 @@
-
 import os
 
 from flask import (
@@ -41,7 +40,29 @@ class User(db.Model, UserMixin):
     password = db.Column(db.String(100), nullable=False)
     role = db.Column(db.String(20), nullable=False)
 
+    projects = db.relationship("Project", back_populates="owner")
 
+
+class Project(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(150), nullable=False)
+    description = db.Column(db.Text, nullable=False)
+    required_skills = db.Column(db.String(300), nullable=False)
+    owner_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
+
+    owner = db.relationship("User", back_populates="projects")
+
+class Assignment(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(150), nullable=False)
+    description = db.Column(db.Text, nullable=False)
+    subject = db.Column(db.String(100), nullable=False)
+    due_date = db.Column(db.Date, nullable=False)
+    faculty_id = db.Column(
+        db.Integer,
+        db.ForeignKey("user.id"),
+        nullable=False
+    )
 # ---------------- USER LOADER ----------------
 
 @login_manager.user_loader
@@ -203,6 +224,105 @@ def faculty_dashboard():
         dashboard_type="faculty"
     )
 
+# ---------------- PROJECTS PAGE ----------------
+
+@app.route("/projects")
+@login_required
+def projects():
+    all_projects = Project.query.order_by(Project.id.desc()).all()
+
+    return render_template(
+        "projects.html",
+        projects=all_projects
+    )
+# ---------------- ASSIGNMENTS PAGE ----------------
+
+@app.route("/assignments")
+@login_required
+def assignments():
+
+    if current_user.role.strip().lower() == "faculty":
+
+        # Faculty can see only their own assignments
+        all_assignments = Assignment.query.filter_by(
+            faculty_id=current_user.id
+        ).order_by(Assignment.due_date.asc()).all()
+
+    elif current_user.role.strip().lower() == "student":
+
+        # Students can see all published assignments
+        all_assignments = Assignment.query.order_by(
+            Assignment.due_date.asc()
+        ).all()
+
+    else:
+        abort(403)
+
+    return render_template(
+        "assignments.html",
+        assignments=all_assignments
+    )
+
+# ---------------- ADD ASSIGNMENT ----------------
+
+@app.route("/add_assignment", methods=["GET", "POST"])
+@login_required
+def add_assignment():
+
+    if current_user.role.strip().lower() != "faculty":
+        abort(403)
+
+    if request.method == "POST":
+
+        title = request.form.get("title")
+        description = request.form.get("description")
+        subject = request.form.get("subject")
+        due_date = request.form.get("due_date")
+
+        from datetime import datetime
+
+        new_assignment = Assignment(
+            title=title,
+            description=description,
+            subject=subject,
+            due_date=datetime.strptime(
+                due_date, "%Y-%m-%d"
+            ).date(),
+            faculty_id=current_user.id
+        )
+
+        db.session.add(new_assignment)
+        db.session.commit()
+
+        flash("Assignment added successfully!", "success")
+
+        return redirect(url_for("assignments"))
+
+    return render_template("add_assignment.html")
+
+
+# ---------------- DELETE ASSIGNMENT ----------------
+
+@app.route("/delete_assignment/<int:assignment_id>", methods=["POST"])
+@login_required
+def delete_assignment(assignment_id):
+
+    if current_user.role.strip().lower() != "faculty":
+        abort(403)
+
+    assignment = Assignment.query.get_or_404(assignment_id)
+
+    # Faculty can delete only their own assignments
+    if assignment.faculty_id != current_user.id:
+        abort(403)
+
+    db.session.delete(assignment)
+    db.session.commit()
+
+    flash("Assignment deleted successfully!", "success")
+
+    return redirect(url_for("assignments"))
+ 
 # ---------------- LOGOUT ----------------
 
 @app.route("/logout", methods=["GET", "POST"])
@@ -224,4 +344,3 @@ if __name__ == "__main__":
         db.create_all()
 
     app.run(debug=True)
-
