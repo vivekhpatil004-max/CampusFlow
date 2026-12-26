@@ -41,6 +41,11 @@ class User(db.Model, UserMixin):
     password = db.Column(db.String(100), nullable=False)
     role = db.Column(db.String(20), nullable=False)
     projects = db.relationship("Project", back_populates="owner")
+    project_requests = db.relationship(
+    "ProjectRequest",
+    foreign_keys="ProjectRequest.requester_id",
+    back_populates="requester"
+)
 
 
 class Project(db.Model):
@@ -55,6 +60,56 @@ class Project(db.Model):
     owner_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
 
     owner = db.relationship("User", back_populates="projects")
+
+    requests = db.relationship(
+    "ProjectRequest",
+    back_populates="project",
+    cascade="all, delete-orphan"
+)
+
+# ---------------- PROJECT REQUEST MODEL ----------------
+
+class ProjectRequest(db.Model):
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    project_id = db.Column(
+        db.Integer,
+        db.ForeignKey("project.id"),
+        nullable=False
+    )
+
+    requester_id = db.Column(
+        db.Integer,
+        db.ForeignKey("user.id"),
+        nullable=False
+    )
+
+    status = db.Column(
+        db.String(20),
+        nullable=False,
+        default="Pending"
+    )
+
+    project = db.relationship(
+        "Project",
+        back_populates="requests"
+    )
+
+    requester = db.relationship(
+        "User",
+        foreign_keys=[requester_id],
+        back_populates="project_requests"
+    )
+
+    __table_args__ = (
+        db.UniqueConstraint(
+            "project_id",
+            "requester_id",
+            name="unique_project_request"
+        ),
+    )
+
 # ---------------- USER LOADER ----------------
 
 @login_manager.user_loader
@@ -231,6 +286,167 @@ def projects():
         "projects.html",
         projects=all_projects
     )
+
+# ---------------- ADD PROJECT ----------------
+
+@app.route("/add-project", methods=["GET", "POST"])
+@login_required
+def add_project():
+
+    # Only students can publish projects
+    if current_user.role.strip().lower() != "student":
+        abort(403)
+
+    if request.method == "POST":
+
+        title = (request.form.get("title") or "").strip()
+        description = (request.form.get("description") or "").strip()
+        required_skills = (request.form.get("required_skills") or "").strip()
+
+        if not title or not description or not required_skills:
+            flash("Please fill in all project details.", "danger")
+            return redirect(url_for("add_project"))
+
+        new_project = Project(
+            title=title,
+            description=description,
+            required_skills=required_skills,
+            owner_id=current_user.id
+        )
+
+        db.session.add(new_project)
+        db.session.commit()
+
+        flash("Project published successfully!", "success")
+
+        return redirect(url_for("projects"))
+
+    return render_template("add_project.html")
+
+
+# ---------------- REQUEST TO JOIN PROJECT ----------------
+
+@app.route("/request-project/<int:project_id>", methods=["POST"])
+@login_required
+def request_project(project_id):
+
+    if current_user.role.strip().lower() != "student":
+        abort(403)
+
+    project = db.session.get(Project, project_id)
+
+    if not project:
+        abort(404)
+
+    if project.owner_id == current_user.id:
+        flash("You cannot request to join your own project.", "warning")
+        return redirect(url_for("projects"))
+
+    existing_request = ProjectRequest.query.filter_by(
+        project_id=project_id,
+        requester_id=current_user.id
+    ).first()
+
+    if existing_request:
+        flash("You have already requested to join this project.", "warning")
+        return redirect(url_for("projects"))
+
+    new_request = ProjectRequest(
+        project_id=project_id,
+        requester_id=current_user.id,
+        status="Pending"
+    )
+
+    db.session.add(new_request)
+    db.session.commit()
+
+    flash("Your request has been sent successfully!", "success")
+
+    return redirect(url_for("projects"))
+
+
+# ---------------- MY REQUESTS (STUDENT) ----------------
+
+@app.route("/my-requests")
+@login_required
+def my_requests():
+
+    if current_user.role.strip().lower() != "student":
+        abort(403)
+
+    requests = (
+        ProjectRequest.query
+        .filter_by(requester_id=current_user.id)
+        .order_by(ProjectRequest.id.desc())
+        .all()
+    )
+
+    return render_template(
+        "my_requests.html",
+        requests=requests
+    )
+
+
+# ---------------- APPLICATIONS FOR MY PROJECTS ----------------
+
+@app.route("/my-project-requests")
+@login_required
+def my_project_requests():
+
+    if current_user.role.strip().lower() != "student":
+        abort(403)
+
+    requests = (
+        ProjectRequest.query
+        .join(Project)
+        .filter(Project.owner_id == current_user.id)
+        .order_by(ProjectRequest.id.desc())
+        .all()
+    )
+
+    return render_template(
+        "my_project_requests.html",
+        requests=requests
+    )
+
+
+# ---------------- ACCEPT / REJECT PROJECT REQUEST ----------------
+
+@app.route(
+    "/update-project-request/<int:request_id>/<action>",
+    methods=["POST"]
+)
+@login_required
+def update_project_request(request_id, action):
+
+    if current_user.role.strip().lower() != "student":
+        abort(403)
+
+    project_request = db.session.get(ProjectRequest, request_id)
+
+    if not project_request:
+        abort(404)
+
+    if project_request.project.owner_id != current_user.id:
+        abort(403)
+
+    if action not in ["accept", "reject"]:
+        abort(400)
+
+    if project_request.status != "Pending":
+        flash("This request has already been processed.", "info")
+        return redirect(url_for("my_project_requests"))
+
+    if action == "accept":
+        project_request.status = "Accepted"
+        flash("Student request accepted!", "success")
+    else:
+        project_request.status = "Rejected"
+        flash("Student request rejected.", "warning")
+
+    db.session.commit()
+
+    return redirect(url_for("my_project_requests"))
 
 
 # ---------------- LOGOUT ----------------
