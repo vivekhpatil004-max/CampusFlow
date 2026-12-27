@@ -1,15 +1,22 @@
+
 import os
+import uuid
 
 from flask import (
     Flask, render_template, request,
     redirect, url_for, flash, abort
 )
+
 from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.utils import secure_filename
+
 from flask_sqlalchemy import SQLAlchemy
+
 from flask_login import (
     LoginManager, UserMixin, login_user,
     logout_user, login_required, current_user
 )
+
 
 app = Flask(__name__)
 
@@ -21,8 +28,26 @@ app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///campusflow.db"
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
 
 db = SQLAlchemy(app)
+
+
+# ---------------- ACADEMIC CALENDAR UPLOAD SETTINGS ----------------
+
+CALENDAR_UPLOAD_FOLDER = os.path.join(
+    app.root_path,
+    "static",
+    "uploads",
+    "academic_calendar"
+)
+
+os.makedirs(CALENDAR_UPLOAD_FOLDER, exist_ok=True)
+
+ALLOWED_CALENDAR_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
+
+
+# ---------------- LOGIN MANAGER ----------------
 
 login_manager = LoginManager()
 login_manager.init_app(app)
@@ -129,6 +154,30 @@ class ProjectRequest(db.Model):
             name="unique_project_request"
         ),
     )
+
+
+# ---------------- ACADEMIC CALENDAR MODEL ----------------
+
+class AcademicCalendar(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+
+    image_name = db.Column(db.String(255), nullable=False)
+
+    uploaded_by = db.Column(
+        db.Integer,
+        db.ForeignKey("user.id"),
+        nullable=False
+    )
+
+    upload_date = db.Column(
+        db.DateTime,
+        nullable=False,
+        default=db.func.current_timestamp()
+    )
+
+    faculty = db.relationship("User")
+
+
 # ---------------- USER LOADER ----------------
 
 @login_manager.user_loader
@@ -179,7 +228,10 @@ def login():
             return redirect(url_for("login"))
 
         if (user.role or "").strip().lower() != selected_role:
-            flash("Selected account type does not match your registered role.", "danger")
+            flash(
+                "Selected account type does not match your registered role.",
+                "danger"
+            )
             return redirect(url_for("login"))
 
         login_user(user)
@@ -238,8 +290,6 @@ def register():
     return render_template("register.html")
 
 
-
-
 # ---------------- DASHBOARD ROUTING ----------------
 
 @app.route("/dashboard")
@@ -290,10 +340,7 @@ def faculty_dashboard():
         dashboard_type="faculty"
     )
 
-<<<<<<< HEAD
-=======
 
->>>>>>> origin/main
 # ---------------- PROJECTS PAGE ----------------
 
 @app.route("/projects")
@@ -430,6 +477,7 @@ def add_project():
 
         return redirect(url_for("projects"))
 
+
     return render_template("add_project.html")
 
 
@@ -556,6 +604,111 @@ def update_project_request(request_id, action):
     db.session.commit()
 
     return redirect(url_for("my_project_requests"))
+
+
+# ---------------- ANNUAL ACADEMIC CALENDAR ----------------
+
+@app.route("/academic-calendar")
+@login_required
+def academic_calendar():
+
+    role = current_user.role.strip().lower()
+
+    if role not in ["student", "faculty"]:
+        abort(403)
+
+    images = AcademicCalendar.query.order_by(
+        AcademicCalendar.upload_date.desc()
+    ).all()
+
+    return render_template(
+        "academic_calendar.html",
+        images=images
+    )
+
+
+# ---------------- UPLOAD CALENDAR IMAGE ----------------
+
+@app.route("/upload-calendar", methods=["POST"])
+@login_required
+def upload_calendar():
+
+    if current_user.role.strip().lower() != "faculty":
+        abort(403)
+
+    if "calendar_image" not in request.files:
+        flash("Please select an image.", "danger")
+        return redirect(url_for("academic_calendar"))
+
+    file = request.files["calendar_image"]
+
+    if file.filename == "":
+        flash("No image selected.", "danger")
+        return redirect(url_for("academic_calendar"))
+
+    filename = secure_filename(file.filename)
+
+    extension = (
+        filename.rsplit(".", 1)[-1].lower()
+        if "." in filename else ""
+    )
+
+    if extension not in ALLOWED_CALENDAR_EXTENSIONS:
+        flash(
+            "Only PNG, JPG, JPEG and WEBP images are allowed.",
+            "danger"
+        )
+        return redirect(url_for("academic_calendar"))
+
+    unique_filename = f"{uuid.uuid4().hex}.{extension}"
+
+    file.save(
+        os.path.join(CALENDAR_UPLOAD_FOLDER, unique_filename)
+    )
+
+    new_image = AcademicCalendar(
+        image_name=unique_filename,
+        uploaded_by=current_user.id
+    )
+
+    db.session.add(new_image)
+    db.session.commit()
+
+    flash("Calendar image uploaded successfully!", "success")
+
+    return redirect(url_for("academic_calendar"))
+
+
+# ---------------- DELETE CALENDAR IMAGE ----------------
+
+@app.route("/delete-calendar/<int:image_id>", methods=["POST"])
+@login_required
+def delete_calendar(image_id):
+
+    if current_user.role.strip().lower() != "faculty":
+        abort(403)
+
+    image = db.session.get(AcademicCalendar, image_id)
+
+    if not image:
+        abort(404)
+
+    image_path = os.path.join(
+        CALENDAR_UPLOAD_FOLDER,
+        image.image_name
+    )
+
+    db.session.delete(image)
+    db.session.commit()
+
+    if os.path.exists(image_path):
+        os.remove(image_path)
+
+    flash("Calendar image deleted successfully!", "success")
+
+    return redirect(url_for("academic_calendar"))
+
+
 # ---------------- LOGOUT ----------------
 
 @app.route("/logout", methods=["GET", "POST"])

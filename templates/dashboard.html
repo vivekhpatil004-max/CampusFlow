@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 
@@ -131,10 +130,10 @@
                 <div class="card shadow-sm h-100 courses-card">
                     <div class="card-body">
 
-                        <h5 class="card-title">Courses</h5>
+                        <h5 class="card-title">Courses suggested by Faculty</h5>
 
                         <p class="card-text">
-                            View your AIML subjects and course details.
+                            View course details.
                         </p>
 
                         <a href="#" class="btn btn-primary">Explore Courses</a>
@@ -142,23 +141,26 @@
                     </div>
                 </div>
             </div>
+                     <!-- ANNUAL ACADEMIC CALENDAR -->
+              <div class="col-md-6 col-lg-4">
+                  <div class="card shadow-sm h-100">
+                        <div class="card-body">
 
-            <!-- APTITUDE SESSIONS -->
-            <div class="col-md-6 col-lg-4">
-                <div class="card shadow-sm h-100 aptitude-card">
-                    <div class="card-body">
+                             <h5 class="card-title">Annual Academic Calendar</h5>
 
-                        <h5 class="card-title">Aptitude Sessions</h5>
+                             <p class="card-text">
+                                 View important academic dates, holidays,
+                                 examinations and college events.
+                             </p>
 
-                        <p class="card-text">
-                            Practice aptitude questions and improve your skills.
-                        </p>
+                             <a href="{{ url_for('academic_calendar') }}"
+                             class="btn btn-primary">
+                                 View Calendar
+                              </a>
 
-                        <a href="#" class="btn btn-primary">Start Practice</a>
-
-                    </div>
-                </div>
-            </div>
+                        </div>
+                  </div>
+               </div>
 
             <!-- STUDENT MILESTONES -->
             <div class="col-md-6 col-lg-4">

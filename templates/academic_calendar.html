@@ -1,0 +1,173 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Annual Academic Calendar</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+
+    <style>
+        .calendar-image {
+            height: 300px;
+            object-fit: contain;
+            cursor: pointer;
+        }
+
+        #imageViewer {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            z-index: 9999;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #fullCalendarImage {
+            max-width: 95%;
+            max-height: 95%;
+            object-fit: contain;
+        }
+
+        #closeViewer {
+            position: absolute;
+            top: 15px;
+            right: 30px;
+            color: white;
+            font-size: 45px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body class="bg-light">
+
+<div class="container py-5">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Annual Academic Calendar</h2>
+
+        <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">
+            Back to Dashboard
+        </a>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endwith %}
+
+    {% if current_user.role|lower == 'faculty' %}
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <h5>Upload Calendar Image</h5>
+
+            <form action="{{ url_for('upload_calendar') }}"
+                  method="POST"
+                  enctype="multipart/form-data">
+
+                <input type="file"
+                       name="calendar_image"
+                       class="form-control mb-3"
+                       accept=".png,.jpg,.jpeg,.webp"
+                       required>
+
+                <button type="submit" class="btn btn-primary">
+                    Upload Image
+                </button>
+            </form>
+        </div>
+    </div>
+    {% endif %}
+
+    <h4 class="mb-3">Uploaded Calendar Images</h4>
+
+    <div class="row">
+
+        {% for image in images %}
+        <div class="col-md-6 col-lg-4 mb-4">
+
+            <div class="card shadow-sm h-100">
+
+                <img src="{{ url_for('static', filename='uploads/academic_calendar/' + image.image_name) }}"
+                     class="card-img-top calendar-image"
+                     alt="Academic Calendar"
+                     onclick="openCalendarImage(this.src)">
+
+                <div class="card-body">
+
+                    <a href="{{ url_for('static', filename='uploads/academic_calendar/' + image.image_name) }}"
+                       download
+                       class="btn btn-success btn-sm">
+                        Download
+                    </a>
+
+                    {% if current_user.role|lower == 'faculty' %}
+                    <form action="{{ url_for('delete_calendar', image_id=image.id) }}"
+                          method="POST"
+                          class="d-inline"
+                          onsubmit="return confirm('Delete this calendar image?');">
+
+                        <button type="submit" class="btn btn-danger btn-sm">
+                            Delete
+                        </button>
+                    </form>
+                    {% endif %}
+
+                </div>
+            </div>
+        </div>
+
+        {% else %}
+        <div class="col-12">
+            <div class="alert alert-info">
+                No academic calendar images have been uploaded yet.
+            </div>
+        </div>
+        {% endfor %}
+
+    </div>
+</div>
+
+<!-- Full Screen Image Viewer -->
+<div id="imageViewer" onclick="closeCalendarImage()">
+
+    <span id="closeViewer" onclick="closeCalendarImage()">
+        &times;
+    </span>
+
+    <img id="fullCalendarImage"
+         src=""
+         alt="Full Screen Academic Calendar"
+         onclick="event.stopPropagation()">
+
+</div>
+
+<script>
+    function openCalendarImage(imageSrc) {
+        document.getElementById("fullCalendarImage").src = imageSrc;
+        document.getElementById("imageViewer").style.display = "flex";
+    }
+
+    function closeCalendarImage() {
+        document.getElementById("imageViewer").style.display = "none";
+    }
+
+    document.addEventListener("keydown", function(event) {
+        if (event.key === "Escape") {
+            closeCalendarImage();
+        }
+    });
+</script>
+
+</body>
+</html>
