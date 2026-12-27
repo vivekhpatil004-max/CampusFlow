@@ -1,6 +1,7 @@
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -30,12 +31,16 @@
 <div class="container mt-5">
 
     <h2>My Project Requests</h2>
-    <p class="text-muted">Track the status of your project joining requests.</p>
+
+    <p class="text-muted">
+        Track your project joining requests and communicate with project leaders.
+    </p>
 
     {% with messages = get_flashed_messages(with_categories=true) %}
         {% for category, message in messages %}
-            <div class="alert alert-{{ category }}">
+            <div class="alert alert-{{ category }} alert-dismissible fade show">
                 {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
             </div>
         {% endfor %}
     {% endwith %}
@@ -45,7 +50,9 @@
         {% for req in requests %}
 
         <div class="col-md-6 col-lg-4">
+
             <div class="card shadow-sm h-100">
+
                 <div class="card-body">
 
                     <h5 class="card-title">
@@ -53,6 +60,8 @@
                     </h5>
 
                     <p>{{ req.project.description }}</p>
+
+                    <hr>
 
                     <p>
                         <strong>Project Owner:</strong>
@@ -64,29 +73,105 @@
                         {{ req.project.required_skills }}
                     </p>
 
+                    <div class="mb-3">
+                        <strong>Your Submitted Skills and Experience:</strong>
+
+                        <div class="bg-light rounded p-3 mt-2">
+                            {{ req.student_message }}
+                        </div>
+                    </div>
+
                     <p>
-                        <strong>Status:</strong>
+                        <strong>Application Status:</strong>
 
                         {% if req.status == "Accepted" %}
                             <span class="badge bg-success">Accepted</span>
+
                         {% elif req.status == "Rejected" %}
                             <span class="badge bg-danger">Rejected</span>
+
                         {% else %}
                             <span class="badge bg-warning text-dark">Pending</span>
                         {% endif %}
                     </p>
 
+                    {% if req.status == "Pending" %}
+
+                        <div class="alert alert-info mt-3">
+                            <strong>Waiting for response</strong>
+                            <p class="mb-0">
+                                Your application is waiting for the project leader's decision.
+                            </p>
+                        </div>
+
+                    {% else %}
+
+                        <hr>
+
+                        <h6>Project Leader's Response</h6>
+
+                        <div class="bg-light rounded p-3 mt-2">
+                            {{ req.response_message or 'No response message available.' }}
+                        </div>
+
+                        {% if req.status == "Accepted" %}
+
+                            <div class="alert alert-success mt-3">
+
+                                <h6>
+                                    Congratulations! You have been selected.
+                                </h6>
+
+                                <hr>
+
+                                <strong>Contact Project Leader</strong>
+
+                                <p class="mt-2 mb-1">
+                                    <strong>Name:</strong>
+                                    {{ req.project.owner.name }}
+                                </p>
+
+                                <p class="mb-0">
+                                    <strong>Phone Number:</strong>
+
+                                    {% if req.leader_phone %}
+                                        <a href="tel:{{ req.leader_phone }}">
+                                            {{ req.leader_phone }}
+                                        </a>
+                                    {% else %}
+                                        Contact number not available.
+                                    {% endif %}
+                                </p>
+
+                            </div>
+
+                        {% elif req.status == "Rejected" %}
+
+                            <div class="alert alert-secondary mt-3">
+                                Your application was not selected this time.
+                                Keep exploring other projects!
+                            </div>
+
+                        {% endif %}
+
+                    {% endif %}
+
                 </div>
+
             </div>
+
         </div>
 
         {% else %}
 
         <div class="col-12 text-center mt-5">
+
             <h5>You haven't requested to join any projects yet.</h5>
+
             <a href="{{ url_for('projects') }}" class="btn btn-primary mt-3">
                 Explore Projects
             </a>
+
         </div>
 
         {% endfor %}

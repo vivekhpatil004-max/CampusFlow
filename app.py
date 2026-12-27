@@ -107,6 +107,33 @@ class Project(db.Model):
     )
 
 
+# ---------------- FACULTY COURSE MODEL ----------------
+
+class FacultyCourse(db.Model):
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    title = db.Column(db.String(200), nullable=False)
+
+    message = db.Column(db.Text, nullable=False)
+
+    resource_links = db.Column(db.Text, nullable=True)
+
+    faculty_id = db.Column(
+        db.Integer,
+        db.ForeignKey("user.id"),
+        nullable=False
+    )
+
+    upload_date = db.Column(
+        db.DateTime,
+        nullable=False,
+        default=datetime.utcnow
+    )
+
+    faculty = db.relationship("User")
+
+
 # ---------------- ASSIGNMENT MODEL ----------------
 
 class Assignment(db.Model):
@@ -140,10 +167,26 @@ class ProjectRequest(db.Model):
         nullable=False
     )
 
+    student_message = db.Column(
+        db.Text,
+        nullable=False,
+        default=""
+    )
+
     status = db.Column(
         db.String(20),
         nullable=False,
         default="Pending"
+    )
+
+    response_message = db.Column(
+        db.Text,
+        nullable=True
+    )
+
+    leader_phone = db.Column(
+        db.String(20),
+        nullable=True
     )
 
     project = db.relationship(
@@ -164,6 +207,7 @@ class ProjectRequest(db.Model):
             name="unique_project_request"
         ),
     )
+
 
 
 # ---------------- ACADEMIC CALENDAR MODEL ----------------
@@ -474,6 +518,99 @@ def projects():
     )
 
 
+# ---------------- FACULTY COURSES PAGE ----------------
+
+@app.route("/courses")
+@login_required
+def courses():
+
+    role = current_user.role.strip().lower()
+
+    if role not in ["faculty", "student"]:
+        abort(403)
+
+    all_courses = FacultyCourse.query.order_by(
+        FacultyCourse.upload_date.desc()
+    ).all()
+
+    return render_template(
+        "courses.html",
+        courses=all_courses
+    )
+
+
+# ---------------- ADD FACULTY COURSE ----------------
+
+@app.route("/add-course", methods=["POST"])
+@login_required
+def add_course():
+
+    if current_user.role.strip().lower() != "faculty":
+        abort(403)
+
+    title = (request.form.get("title") or "").strip()
+    message = (request.form.get("message") or "").strip()
+    links_text = (request.form.get("resource_links") or "").strip()
+
+    if not title or not message:
+        flash("Please enter the course title and message.", "danger")
+        return redirect(url_for("courses"))
+
+    # Accept one URL per line.
+    links = [
+        line.strip()
+        for line in links_text.splitlines()
+        if line.strip()
+    ]
+
+    # Only allow HTTP and HTTPS links.
+    for link in links:
+        if not link.startswith(("https://", "http://")):
+            flash("All resource links must start with http:// or https://.", "danger")
+            return redirect(url_for("courses"))
+
+    new_course = FacultyCourse(
+        title=title,
+        message=message,
+        resource_links="\n".join(links),
+        faculty_id=current_user.id
+    )
+
+    db.session.add(new_course)
+    db.session.commit()
+
+    flash("Course published successfully!", "success")
+
+    return redirect(url_for("courses"))
+
+
+# ---------------- DELETE FACULTY COURSE ----------------
+
+@app.route("/delete-course/<int:course_id>", methods=["POST"])
+@login_required
+def delete_course(course_id):
+
+    if current_user.role.strip().lower() != "faculty":
+        abort(403)
+
+    course = db.session.get(FacultyCourse, course_id)
+
+    if not course:
+        abort(404)
+
+    # Faculty can delete only their own courses.
+    if course.faculty_id != current_user.id:
+        abort(403)
+
+    db.session.delete(course)
+    db.session.commit()
+
+    flash("Course deleted successfully!", "success")
+
+    return redirect(url_for("courses"))
+
+
+
 # ---------------- ASSIGNMENTS PAGE ----------------
 
 @app.route("/assignments")
@@ -600,6 +737,8 @@ def add_project():
     return render_template("add_project.html")
 
 
+
+
 # ---------------- REQUEST TO JOIN PROJECT ----------------
 
 @app.route("/request-project/<int:project_id>", methods=["POST"])
@@ -618,30 +757,44 @@ def request_project(project_id):
         flash("You cannot request to join your own project.", "warning")
         return redirect(url_for("projects"))
 
+    student_message = (
+        request.form.get("student_message") or ""
+    ).strip()
+
+    if not student_message:
+        flash(
+            "Please describe your skills and experience before requesting.",
+            "danger"
+        )
+        return redirect(url_for("projects"))
+
     existing_request = ProjectRequest.query.filter_by(
         project_id=project_id,
         requester_id=current_user.id
     ).first()
 
     if existing_request:
-        flash("You have already requested to join this project.", "warning")
+        flash(
+            "You have already requested to join this project.",
+            "warning"
+        )
         return redirect(url_for("projects"))
 
     new_request = ProjectRequest(
         project_id=project_id,
         requester_id=current_user.id,
+        student_message=student_message,
         status="Pending"
     )
 
     db.session.add(new_request)
     db.session.commit()
 
-    flash("Your request has been sent successfully!", "success")
+    flash("Your project request has been sent successfully!", "success")
 
     return redirect(url_for("projects"))
 
-
-# ---------------- MY REQUESTS (STUDENT) ----------------
+# ---------------- MY PROJECT REQUESTS ----------------
 
 @app.route("/my-requests")
 @login_required
@@ -650,7 +803,7 @@ def my_requests():
     if current_user.role.strip().lower() != "student":
         abort(403)
 
-    requests = (
+    my_requests_list = (
         ProjectRequest.query
         .filter_by(requester_id=current_user.id)
         .order_by(ProjectRequest.id.desc())
@@ -659,7 +812,7 @@ def my_requests():
 
     return render_template(
         "my_requests.html",
-        requests=requests
+        requests=my_requests_list
     )
 
 
@@ -685,7 +838,6 @@ def my_project_requests():
         requests=requests
     )
 
-
 # ---------------- ACCEPT / REJECT PROJECT REQUEST ----------------
 
 @app.route(
@@ -703,6 +855,7 @@ def update_project_request(request_id, action):
     if not project_request:
         abort(404)
 
+    # Only the project uploader can process this request.
     if project_request.project.owner_id != current_user.id:
         abort(403)
 
@@ -713,11 +866,50 @@ def update_project_request(request_id, action):
         flash("This request has already been processed.", "info")
         return redirect(url_for("my_project_requests"))
 
+    response_message = (
+        request.form.get("response_message") or ""
+    ).strip()
+
+    leader_phone = (
+        request.form.get("leader_phone") or ""
+    ).strip()
+
+    if not response_message:
+        flash(
+            "Please enter a message for the student.",
+            "danger"
+        )
+        return redirect(url_for("my_project_requests"))
+
     if action == "accept":
+
+        # Check that a valid contact number has been provided.
+        phone_digits = "".join(
+            character for character in leader_phone
+            if character.isdigit()
+        )
+
+        if not leader_phone or not (7 <= len(phone_digits) <= 15):
+            flash(
+                "A valid project leader phone number is compulsory for acceptance.",
+                "danger"
+            )
+            return redirect(url_for("my_project_requests"))
+
         project_request.status = "Accepted"
-        flash("Student request accepted!", "success")
+        project_request.response_message = response_message
+        project_request.leader_phone = leader_phone
+
+        flash("Student request accepted successfully!", "success")
+
     else:
+
         project_request.status = "Rejected"
+        project_request.response_message = response_message
+
+        # Do not retain a phone number for rejected requests.
+        project_request.leader_phone = None
+
         flash("Student request rejected.", "warning")
 
     db.session.commit()
@@ -997,7 +1189,39 @@ def logout():
 
 if __name__ == "__main__":
 
+    from sqlalchemy import inspect, text
+
     with app.app_context():
+
         db.create_all()
+
+        inspector = inspect(db.engine)
+
+        existing_columns = {
+            column["name"]
+            for column in inspector.get_columns("project_request")
+        }
+
+        with db.engine.begin() as connection:
+
+            if "student_message" not in existing_columns:
+                connection.execute(text(
+                    "ALTER TABLE project_request "
+                    "ADD COLUMN student_message TEXT NOT NULL DEFAULT ''"
+                ))
+
+            if "response_message" not in existing_columns:
+                connection.execute(text(
+                    "ALTER TABLE project_request "
+                    "ADD COLUMN response_message TEXT"
+                ))
+
+            if "leader_phone" not in existing_columns:
+                connection.execute(text(
+                    "ALTER TABLE project_request "
+                    "ADD COLUMN leader_phone VARCHAR(20)"
+                ))
+
+        print("Database updated successfully!")
 
     app.run(debug=True)

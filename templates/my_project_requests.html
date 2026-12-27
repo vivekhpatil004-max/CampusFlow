@@ -1,6 +1,7 @@
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -34,8 +35,9 @@
 
     {% with messages = get_flashed_messages(with_categories=true) %}
         {% for category, message in messages %}
-            <div class="alert alert-{{ category }}">
+            <div class="alert alert-{{ category }} alert-dismissible fade show">
                 {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
             </div>
         {% endfor %}
     {% endwith %}
@@ -45,10 +47,13 @@
         {% for req in requests %}
 
         <div class="col-md-6 col-lg-4">
+
             <div class="card shadow-sm h-100">
                 <div class="card-body">
 
-                    <h5>{{ req.project.title }}</h5>
+                    <h5 class="card-title">{{ req.project.title }}</h5>
+
+                    <hr>
 
                     <p>
                         <strong>Student Name:</strong>
@@ -59,6 +64,14 @@
                         <strong>Student Email:</strong>
                         {{ req.requester.email }}
                     </p>
+
+                    <div class="mb-3">
+                        <strong>Student Skills and Experience:</strong>
+
+                        <div class="bg-light rounded p-3 mt-2">
+                            {{ req.student_message }}
+                        </div>
+                    </div>
 
                     <p>
                         <strong>Status:</strong>
@@ -74,38 +87,116 @@
 
                     {% if req.status == "Pending" %}
 
-                    <div class="d-flex gap-2">
+                        <hr>
+
+                        <h6 class="text-success">Accept Application</h6>
 
                         <form method="POST"
                               action="{{ url_for('update_project_request', request_id=req.id, action='accept') }}">
 
-                            <button type="submit" class="btn btn-success">
-                                Accept
+                            <div class="mb-3">
+                                <label class="form-label">
+                                    Selection Message *
+                                </label>
+
+                                <textarea
+                                    name="response_message"
+                                    class="form-control"
+                                    rows="3"
+                                    placeholder="Write why you selected this student and provide further instructions..."
+                                    required
+                                ></textarea>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">
+                                    Project Leader Phone Number *
+                                </label>
+
+                                <input
+                                    type="tel"
+                                    name="leader_phone"
+                                    class="form-control"
+                                    placeholder="Enter your contact number"
+                                    minlength="7"
+                                    maxlength="20"
+                                    required
+                                >
+
+                                <small class="text-muted">
+                                    This number will be visible to this accepted student.
+                                </small>
+                            </div>
+
+                            <button type="submit" class="btn btn-success w-100">
+                                Accept Application
                             </button>
 
                         </form>
+
+                        <hr>
+
+                        <h6 class="text-danger">Reject Application</h6>
 
                         <form method="POST"
                               action="{{ url_for('update_project_request', request_id=req.id, action='reject') }}">
 
-                            <button type="submit" class="btn btn-danger">
-                                Reject
+                            <div class="mb-3">
+                                <label class="form-label">
+                                    Rejection Message *
+                                </label>
+
+                                <textarea
+                                    name="response_message"
+                                    class="form-control"
+                                    rows="3"
+                                    placeholder="Explain your decision to the student..."
+                                    required
+                                ></textarea>
+                            </div>
+
+                            <button type="submit" class="btn btn-danger w-100">
+                                Reject Application
                             </button>
 
                         </form>
 
-                    </div>
+                    {% else %}
+
+                        <hr>
+
+                        <h6>Message Sent to Student</h6>
+
+                        <div class="bg-light rounded p-3">
+                            {{ req.response_message or 'No message available.' }}
+                        </div>
+
+                        {% if req.status == "Accepted" %}
+
+                            <div class="mt-3">
+                                <strong>Project Leader Phone:</strong>
+
+                                <p class="mb-0">
+                                    <a href="tel:{{ req.leader_phone }}">
+                                        {{ req.leader_phone }}
+                                    </a>
+                                </p>
+                            </div>
+
+                        {% endif %}
 
                     {% endif %}
 
                 </div>
             </div>
+
         </div>
 
         {% else %}
 
         <div class="col-12 text-center mt-5">
             <h5>No applications received yet.</h5>
+
             <a href="{{ url_for('projects') }}" class="btn btn-primary mt-3">
                 Explore Projects
             </a>

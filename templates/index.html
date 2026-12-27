@@ -1,17 +1,601 @@
-<!DOCTYPE html>
-<html>
-<head> CampusFlow</head>    
-</html>
-<body>
-    <h1>Welcome to CampusFlow</h1>
-    <p>Your AIML Department Academic Management Platform. </p>
-    <h2>manage your academic Journey</h2>
-    <a href="/about">About the CampusFlow</a>
-    <br><br>
 
-    <a href="/login">Login to the CampusFlow</a>
-    <br><br>
-    <a href="/register" class="btn btn-success">Register</a>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>CampusFlow | RIT AIML Department</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            color: #252525;
+            background: #ffffff;
+        }
+
+        /* COLLEGE HEADER */
+
+        .college-header {
+            background: #aeeefa;
+            min-height: 145px;
+            padding: 20px 35px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 25px;
+        }
+
+        .college-brand {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .college-brand img {
+            width: 190px;
+            height: 90px;
+            object-fit: contain;
+        }
+
+        .college-name {
+            color: #17233d;
+        }
+
+        .college-name .society {
+            font-size: 13px;
+            margin-bottom: 3px;
+        }
+
+        .college-name h2 {
+            font-size: 23px;
+            font-weight: 800;
+            line-height: 1.2;
+        }
+
+        .college-name p {
+            font-size: 13px;
+            margin-top: 4px;
+        }
+
+        .college-recognition {
+            text-align: right;
+            color: #34445a;
+            font-size: 16px;
+            line-height: 1.8;
+        }
+
+        .college-recognition strong {
+            color: #17233d;
+        }
+
+        /* NAVIGATION */
+
+        .main-nav {
+            background: #1d2b62;
+            min-height: 75px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 35px;
+            gap: 20px;
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 27px;
+        }
+
+        .nav-links a {
+            color: #ffffff;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: bold;
+            text-transform: uppercase;
+            transition: 0.2s;
+        }
+
+        .nav-links a:hover {
+            color: #ffc928;
+        }
+
+        .nav-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-shrink: 0;
+        }
+
+        .nav-actions a {
+            padding: 11px 19px;
+            border-radius: 3px;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .login-btn {
+            background: transparent;
+            color: #ffffff;
+            border: 1px solid #ffffff;
+        }
+
+        .register-btn {
+            background: #ffc928;
+            color: #17233d;
+            border: 1px solid #ffc928;
+        }
+
+        .nav-actions a:hover {
+            opacity: 0.85;
+        }
+
+        /* DEPARTMENT STRIP */
+
+        .department-strip {
+            background: #f4f5f7;
+            padding: 13px 35px;
+            border-bottom: 1px solid #dedede;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            font-size: 14px;
+        }
+
+        .department-strip strong {
+            background: #1d2b62;
+            color: white;
+            padding: 9px 18px;
+            font-size: 13px;
+        }
+
+        .department-strip span {
+            color: #505050;
+        }
+
+        /* WELCOME SECTION */
+
+        .welcome-section {
+            min-height: 440px;
+            padding: 80px 8%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 50px;
+        }
+
+        .welcome-content {
+            max-width: 720px;
+        }
+
+        .welcome-content .department-label {
+            color: #a87b00;
+            font-size: 14px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 18px;
+        }
+
+        .welcome-content h1 {
+            font-size: 42px;
+            line-height: 1.25;
+            color: #1d2b62;
+            margin-bottom: 20px;
+        }
+
+        .welcome-content h1 span {
+            color: #c18c00;
+        }
+
+        .welcome-content .description {
+            font-size: 17px;
+            color: #606060;
+            line-height: 1.8;
+            margin-bottom: 18px;
+        }
+
+        .welcome-content .tagline {
+            font-size: 18px;
+            color: #1d2b62;
+            font-weight: bold;
+            margin-bottom: 28px;
+        }
+
+        .welcome-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .welcome-buttons a {
+            display: inline-block;
+            padding: 14px 28px;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 15px;
+            border-radius: 3px;
+            transition: 0.2s;
+        }
+
+        .primary-button {
+            background: #1d2b62;
+            color: #ffffff;
+            border: 1px solid #1d2b62;
+        }
+
+        .secondary-button {
+            background: #ffc928;
+            color: #17233d;
+            border: 1px solid #ffc928;
+        }
+
+        .about-button {
+            background: #ffffff;
+            color: #1d2b62;
+            border: 1px solid #1d2b62;
+        }
+
+        .welcome-buttons a:hover {
+            opacity: 0.85;
+            transform: translateY(-2px);
+        }
+
+        /* INFORMATION PANEL */
+
+        .info-panel {
+            width: 300px;
+            padding: 30px;
+            background: #f4f5f7;
+            border-top: 5px solid #ffc928;
+        }
+
+        .info-panel h3 {
+            color: #1d2b62;
+            font-size: 21px;
+            margin-bottom: 17px;
+        }
+
+        .info-panel p {
+            color: #555555;
+            font-size: 15px;
+            line-height: 1.8;
+        }
+
+        /* FOOTER */
+
+        footer {
+            background: #0c2b4c;
+            color: #ffffff;
+            border-top: 7px solid #ffc928;
+        }
+
+        .footer-content {
+            display: grid;
+            grid-template-columns: 1.3fr 1fr 1fr 1fr;
+            gap: 45px;
+            padding: 55px 35px;
+        }
+
+        .footer-column h3 {
+            color: #ffc928;
+            font-family: Georgia, serif;
+            font-size: 23px;
+            margin-bottom: 22px;
+        }
+
+        .footer-column p {
+            color: #e0e5ec;
+            font-size: 15px;
+            line-height: 1.8;
+            margin-bottom: 10px;
+        }
+
+        .footer-column a {
+            display: block;
+            color: #ffffff;
+            text-decoration: none;
+            font-size: 15px;
+            line-height: 2.1;
+        }
+
+        .footer-column a:hover {
+            color: #ffc928;
+        }
+
+        .footer-bottom {
+            background: #09233e;
+            padding: 18px;
+            text-align: center;
+            color: #cbd4df;
+            font-size: 13px;
+            border-top: 1px solid #29445f;
+        }
+
+        /* RESPONSIVE DESIGN */
+
+        @media (max-width: 1000px) {
+            .college-header {
+                flex-wrap: wrap;
+            }
+
+            .college-recognition {
+                text-align: left;
+            }
+
+            .main-nav {
+                flex-direction: column;
+                padding: 20px;
+            }
+
+            .nav-links {
+                justify-content: center;
+            }
+
+            .footer-content {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 650px) {
+            .college-header {
+                padding: 18px;
+            }
+
+            .college-brand {
+                flex-wrap: wrap;
+                gap: 12px;
+            }
+
+            .college-brand img {
+                width: 125px;
+                height: 70px;
+            }
+
+            .college-name h2 {
+                font-size: 17px;
+            }
+
+            .college-recognition {
+                font-size: 13px;
+            }
+
+            .nav-links {
+                gap: 15px;
+            }
+
+            .nav-links a {
+                font-size: 12px;
+            }
+
+            .department-strip {
+                padding: 12px;
+                font-size: 12px;
+            }
+
+            .welcome-section {
+                padding: 55px 22px;
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .welcome-content h1 {
+                font-size: 32px;
+            }
+
+            .info-panel {
+                width: 100%;
+            }
+
+            .footer-content {
+                grid-template-columns: 1fr;
+                gap: 30px;
+                padding: 40px 25px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- COLLEGE HEADER -->
+
+    <header class="college-header">
+
+        <div class="college-brand">
+
+            <img
+                src="{{ url_for('static', filename='ritlogo.png') }}"
+                alt="RIT Logo"
+            >
+
+            <div class="college-name">
+                <p class="society">Kasegaon Education Society's</p>
+
+                <h2>RAJARAMBAPU INSTITUTE OF TECHNOLOGY</h2>
+
+                <p>An Empowered Autonomous Institute</p>
+
+                <p>Affiliated to Shivaji University, Kolhapur</p>
+            </div>
+
+        </div>
+
+        <div class="college-recognition">
+            <p>NAAC A+ Graded Empowered Autonomous Institute</p>
+            <p>DTE Code: <strong>EN6214</strong></p>
+        </div>
+
+    </header>
+
+
+    <!-- MAIN NAVIGATION -->
+
+    <nav class="main-nav">
+
+        <div class="nav-links">
+            <a href="{{ url_for('home') }}">Home</a>
+            <a href="{{ url_for('about') }}">About Us</a>
+            <a href="#academic">Academic</a>
+            <a href="#department">Department</a>
+            <a href="#footer">Contact</a>
+        </div>
+
+        <div class="nav-actions">
+            <a href="{{ url_for('login') }}" class="login-btn">
+                Login
+            </a>
+
+            <a href="{{ url_for('register') }}" class="register-btn">
+                Register
+            </a>
+        </div>
+
+    </nav>
+
+
+    <!-- DEPARTMENT STRIP -->
+
+    <div class="department-strip">
+        <strong>AIML DEPARTMENT</strong>
+        <span>Welcome to the Academic Management Portal of CampusFlow</span>
+    </div>
+
+
+    <!-- MAIN WELCOME SECTION -->
+
+    <main>
+
+        <section class="welcome-section" id="academic">
+
+            <div class="welcome-content">
+
+                <p class="department-label">
+                    Artificial Intelligence & Machine Learning Department
+                </p>
+
+                <h1>
+                    Welcome to <span>CampusFlow</span>
+                </h1>
+
+                <p class="description">
+                    Your AIML Department Academic Management Platform.
+                    Access academic information, assignments, projects,
+                    achievements and department updates through one
+                    convenient platform.
+                </p>
+
+                <p class="tagline">
+                    Manage your academic journey.
+                </p>
+
+                <div class="welcome-buttons">
+
+                    <a href="{{ url_for('login') }}"
+                       class="primary-button">
+                        Student / Faculty Login
+                    </a>
+
+                    <a href="{{ url_for('register') }}"
+                       class="secondary-button">
+                        Register
+                    </a>
+
+                    <a href="{{ url_for('about') }}"
+                       class="about-button">
+                        About CampusFlow
+                    </a>
+
+                </div>
+
+            </div>
+
+
+            <div class="info-panel" id="department">
+
+                <h3>CampusFlow</h3>
+
+                <p>
+                    A common platform for students and faculty
+                    to stay connected with academic activities,
+                    project opportunities and important
+                    departmental information.
+                </p>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <!-- FOOTER -->
+
+    <footer id="footer">
+
+        <div class="footer-content">
+
+            <div class="footer-column">
+                <h3>CampusFlow</h3>
+
+                <p>
+                    AIML Department<br>
+                    Rajarambapu Institute of Technology
+                </p>
+
+                <p>
+                    Rajaramnagar, Maharashtra, India.
+                </p>
+
+                <p>
+                    Academic Management Platform
+                </p>
+            </div>
+
+
+            <div class="footer-column">
+                <h3>Useful Links</h3>
+
+                <a href="{{ url_for('about') }}">› About CampusFlow</a>
+                <a href="{{ url_for('login') }}">› Login Portal</a>
+                <a href="{{ url_for('register') }}">› Student Registration</a>
+            </div>
+
+
+            <div class="footer-column">
+                <h3>Quick Links</h3>
+
+                <a href="{{ url_for('login') }}">› Academic Dashboard</a>
+                <a href="{{ url_for('login') }}">› Assignments</a>
+                <a href="{{ url_for('login') }}">› Projects</a>
+                <a href="{{ url_for('login') }}">› Achievements</a>
+            </div>
+
+
+            <div class="footer-column">
+                <h3>Other Links</h3>
+
+                <a href="{{ url_for('login') }}">› Academic Calendar</a>
+                <a href="{{ url_for('login') }}">› Department Courses</a>
+                <a href="{{ url_for('about') }}">› Contact Information</a>
+            </div>
+
+        </div>
+
+
+        <div class="footer-bottom">
+            © 2026 CampusFlow | AIML Department | All Rights Reserved
+        </div>
+
+    </footer>
 
 </body>
 </html>
