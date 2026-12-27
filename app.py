@@ -2,6 +2,8 @@
 import os
 import uuid
 
+from datetime import datetime
+
 from flask import (
     Flask, render_template, request,
     redirect, url_for, flash, abort
@@ -36,15 +38,23 @@ db = SQLAlchemy(app)
 # ---------------- ACADEMIC CALENDAR UPLOAD SETTINGS ----------------
 
 CALENDAR_UPLOAD_FOLDER = os.path.join(
-    app.root_path,
-    "static",
-    "uploads",
-    "academic_calendar"
+    app.root_path, "static", "uploads", "academic_calendar"
 )
 
 os.makedirs(CALENDAR_UPLOAD_FOLDER, exist_ok=True)
 
 ALLOWED_CALENDAR_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
+
+
+# ---------------- ACHIEVEMENT UPLOAD SETTINGS ----------------
+
+ACHIEVEMENT_UPLOAD_FOLDER = os.path.join(
+    app.root_path, "static", "uploads", "achievements"
+)
+
+os.makedirs(ACHIEVEMENT_UPLOAD_FOLDER, exist_ok=True)
+
+ALLOWED_ACHIEVEMENT_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
 
 
 # ---------------- LOGIN MANAGER ----------------
@@ -62,7 +72,7 @@ class User(db.Model, UserMixin):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(100), nullable=False)
     email = db.Column(db.String(200), unique=True, nullable=False)
-    password = db.Column(db.String(100), nullable=False)
+    password = db.Column(db.String(255), nullable=False)
     role = db.Column(db.String(20), nullable=False)
 
     projects = db.relationship("Project", back_populates="owner")
@@ -178,6 +188,69 @@ class AcademicCalendar(db.Model):
     faculty = db.relationship("User")
 
 
+# ---------------- ACHIEVEMENT MODEL ----------------
+
+class Achievement(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+
+    title = db.Column(db.String(150), nullable=False)
+    description = db.Column(db.Text, nullable=False)
+    image_name = db.Column(db.String(255))
+
+    user_id = db.Column(
+        db.Integer,
+        db.ForeignKey("user.id"),
+        nullable=False
+    )
+
+    upload_date = db.Column(
+        db.DateTime,
+        nullable=False,
+        default=db.func.current_timestamp()
+    )
+
+    user = db.relationship("User")
+
+    reactions = db.relationship(
+        "AchievementReaction",
+        back_populates="achievement",
+        cascade="all, delete-orphan"
+    )
+
+
+# ---------------- ACHIEVEMENT REACTION MODEL ----------------
+
+class AchievementReaction(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+
+    achievement_id = db.Column(
+        db.Integer,
+        db.ForeignKey("achievement.id"),
+        nullable=False
+    )
+
+    user_id = db.Column(
+        db.Integer,
+        db.ForeignKey("user.id"),
+        nullable=False
+    )
+
+    achievement = db.relationship(
+        "Achievement",
+        back_populates="reactions"
+    )
+
+    user = db.relationship("User")
+
+    __table_args__ = (
+        db.UniqueConstraint(
+            "achievement_id",
+            "user_id",
+            name="unique_achievement_reaction"
+        ),
+    )
+
+
 # ---------------- USER LOADER ----------------
 
 @login_manager.user_loader
@@ -217,7 +290,7 @@ def login():
             flash("Please fill in all login fields.", "danger")
             return redirect(url_for("login"))
 
-        if selected_role not in ["student", "faculty"]:
+        if selected_role not in ["student", "faculty", "hod", "parent"]:
             flash("Please select a valid account type.", "danger")
             return redirect(url_for("login"))
 
@@ -253,14 +326,18 @@ def register():
         name = (request.form.get("name") or "").strip()
         email = (request.form.get("email") or "").strip().lower()
         password = request.form.get("password") or ""
-        role = (request.form.get("role") or "").strip()
+        role = (request.form.get("role") or "").strip().lower()
 
         if not name or not email or not password or not role:
             flash("Please fill in all registration fields.", "danger")
             return redirect(url_for("register"))
 
-        if role.lower() not in ["student", "faculty"]:
-            flash("Please select a valid account type.", "danger")
+        # Public registration is only for students and faculty.
+        if role not in ["student", "faculty"]:
+            flash(
+                "HOD and Parent accounts must be created through an approved process.",
+                "danger"
+            )
             return redirect(url_for("register"))
 
         existing_user = User.query.filter_by(email=email).first()
@@ -304,6 +381,12 @@ def dashboard():
     elif role == "faculty":
         return redirect(url_for("faculty_dashboard"))
 
+    elif role == "hod":
+        return redirect(url_for("hod_dashboard"))
+
+    elif role == "parent":
+        return redirect(url_for("parent_dashboard"))
+
     abort(403)
 
 
@@ -341,6 +424,40 @@ def faculty_dashboard():
     )
 
 
+# ---------------- HOD DASHBOARD ----------------
+
+@app.route("/hod/dashboard")
+@login_required
+def hod_dashboard():
+
+    if current_user.role.strip().lower() != "hod":
+        abort(403)
+
+    return render_template(
+        "dashboard.html",
+        name=current_user.name,
+        role="HOD",
+        dashboard_type="hod"
+    )
+
+
+# ---------------- PARENT DASHBOARD ----------------
+
+@app.route("/parent/dashboard")
+@login_required
+def parent_dashboard():
+
+    if current_user.role.strip().lower() != "parent":
+        abort(403)
+
+    return render_template(
+        "dashboard.html",
+        name=current_user.name,
+        role="Parent",
+        dashboard_type="parent"
+    )
+
+
 # ---------------- PROJECTS PAGE ----------------
 
 @app.route("/projects")
@@ -363,13 +480,15 @@ def projects():
 @login_required
 def assignments():
 
-    if current_user.role.strip().lower() == "faculty":
+    role = current_user.role.strip().lower()
+
+    if role == "faculty":
 
         all_assignments = Assignment.query.filter_by(
             faculty_id=current_user.id
         ).order_by(Assignment.due_date.asc()).all()
 
-    elif current_user.role.strip().lower() == "student":
+    elif role == "student":
 
         all_assignments = Assignment.query.order_by(
             Assignment.due_date.asc()
@@ -400,8 +519,6 @@ def add_assignment():
         subject = request.form.get("subject")
         due_date = request.form.get("due_date")
 
-        from datetime import datetime
-
         new_assignment = Assignment(
             title=title,
             description=description,
@@ -431,7 +548,10 @@ def delete_assignment(assignment_id):
     if current_user.role.strip().lower() != "faculty":
         abort(403)
 
-    assignment = Assignment.query.get_or_404(assignment_id)
+    assignment = db.session.get(Assignment, assignment_id)
+
+    if not assignment:
+        abort(404)
 
     if assignment.faculty_id != current_user.id:
         abort(403)
@@ -476,7 +596,6 @@ def add_project():
         flash("Project published successfully!", "success")
 
         return redirect(url_for("projects"))
-
 
     return render_template("add_project.html")
 
@@ -707,6 +826,158 @@ def delete_calendar(image_id):
     flash("Calendar image deleted successfully!", "success")
 
     return redirect(url_for("academic_calendar"))
+
+
+# ---------------- STUDENT MILESTONE PAGE ----------------
+
+@app.route("/milestones")
+@login_required
+def milestones():
+
+    achievements = Achievement.query.order_by(
+        Achievement.upload_date.desc()
+    ).all()
+
+    return render_template(
+        "milestones.html",
+        achievements=achievements
+    )
+
+# ---------------- ADD ACHIEVEMENT PAGE ----------------
+
+@app.route("/add-achievement")
+@login_required
+def add_achievement():
+
+    role = current_user.role.strip().lower()
+
+    if role not in ["student", "faculty", "hod"]:
+        abort(403)
+
+    return render_template("add_achievement.html")
+
+# ---------------- UPLOAD ACHIEVEMENT ----------------
+
+@app.route("/upload-achievement", methods=["POST"])
+@login_required
+def upload_achievement():
+
+    role = current_user.role.strip().lower()
+
+    if role not in ["student", "faculty", "hod"]:
+        abort(403)
+
+    title = (request.form.get("title") or "").strip()
+    description = (request.form.get("description") or "").strip()
+
+    if not title or not description:
+        flash("Please enter the title and description.", "danger")
+        return redirect(url_for("milestones"))
+
+    image = request.files.get("image")
+    image_name = None
+
+    if image and image.filename:
+
+        filename = secure_filename(image.filename)
+
+        extension = (
+            filename.rsplit(".", 1)[-1].lower()
+            if "." in filename else ""
+        )
+
+        if extension not in ALLOWED_ACHIEVEMENT_EXTENSIONS:
+            flash(
+                "Only PNG, JPG, JPEG and WEBP images are allowed.",
+                "danger"
+            )
+            return redirect(url_for("milestones"))
+
+        image_name = f"{uuid.uuid4().hex}.{extension}"
+
+        image.save(
+            os.path.join(ACHIEVEMENT_UPLOAD_FOLDER, image_name)
+        )
+
+    achievement = Achievement(
+        title=title,
+        description=description,
+        image_name=image_name,
+        user_id=current_user.id
+    )
+
+    db.session.add(achievement)
+    db.session.commit()
+
+    flash("Achievement uploaded successfully!", "success")
+
+    return redirect(url_for("milestones"))
+
+
+# ---------------- GIVE OR REMOVE THUMBS UP ----------------
+
+@app.route("/react-achievement/<int:achievement_id>", methods=["POST"])
+@login_required
+def react_achievement(achievement_id):
+
+    achievement = db.session.get(Achievement, achievement_id)
+
+    if not achievement:
+        abort(404)
+
+    existing_reaction = AchievementReaction.query.filter_by(
+        achievement_id=achievement_id,
+        user_id=current_user.id
+    ).first()
+
+    if existing_reaction:
+        db.session.delete(existing_reaction)
+        flash("Your reaction has been removed.", "info")
+
+    else:
+        reaction = AchievementReaction(
+            achievement_id=achievement_id,
+            user_id=current_user.id
+        )
+
+        db.session.add(reaction)
+        flash("You gave a thumbs up!", "success")
+
+    db.session.commit()
+
+    return redirect(url_for("milestones"))
+
+
+# ---------------- DELETE OWN ACHIEVEMENT ----------------
+
+@app.route("/delete-achievement/<int:achievement_id>", methods=["POST"])
+@login_required
+def delete_achievement(achievement_id):
+
+    achievement = db.session.get(Achievement, achievement_id)
+
+    if not achievement:
+        abort(404)
+
+    if achievement.user_id != current_user.id:
+        abort(403)
+
+    if achievement.image_name:
+
+        image_path = os.path.join(
+            ACHIEVEMENT_UPLOAD_FOLDER,
+            achievement.image_name
+        )
+
+        if os.path.exists(image_path):
+            os.remove(image_path)
+
+    db.session.delete(achievement)
+    db.session.commit()
+
+    flash("Achievement deleted successfully!", "success")
+
+    return redirect(url_for("milestones"))
 
 
 # ---------------- LOGOUT ----------------

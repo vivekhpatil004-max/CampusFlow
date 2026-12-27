@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Upload Achievement</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: #f2f4f8;
+            padding: 25px;
+        }
+
+        .container {
+            max-width: 750px;
+            margin: auto;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px #ddd;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            box-sizing: border-box;
+        }
+
+        button {
+            background: #2457c5;
+            color: white;
+            border: none;
+            padding: 12px 18px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Upload Your Achievement</h1>
+
+    <a href="{{ url_for('milestones') }}">Back to Milestones</a>
+
+    <div class="card">
+
+        <form method="POST"
+              action="{{ url_for('upload_achievement') }}"
+              enctype="multipart/form-data">
+
+            <label>Achievement Title</label>
+            <input type="text"
+                   name="title"
+                   placeholder="Enter achievement title"
+                   required>
+
+            <label>Description</label>
+            <textarea name="description"
+                      rows="6"
+                      placeholder="Write about your achievement..."
+                      required></textarea>
+
+            <label>Upload Image or Certificate</label>
+            <input type="file"
+                   name="image"
+                   accept=".png,.jpg,.jpeg,.webp">
+
+            <button type="submit">
+                Publish Achievement
+            </button>
+
+        </form>
+
+    </div>
+
+</div>
+
+</body>
+</html>
