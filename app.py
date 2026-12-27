@@ -19,14 +19,10 @@ from flask_login import (
     logout_user, login_required, current_user
 )
 
-
 app = Flask(__name__)
 
-app.config["SECRET_KEY"] = os.environ.get(
-    "SECRET_KEY", "campusflow-secret-key-change-before-deployment"
-)
-
-app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///campusflow.db"
+app.config["SECRET_KEY"] = "campusflow-secret-key-change-before-deployment"
+app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///campusflow_test.db"
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
@@ -65,15 +61,20 @@ login_manager.login_view = "login"
 login_manager.login_message = "Please login to access this page."
 login_manager.login_message_category = "warning"
 
-
 # ---------------- USER MODEL ----------------
 
 class User(db.Model, UserMixin):
     id = db.Column(db.Integer, primary_key=True)
+
     name = db.Column(db.String(100), nullable=False)
-    email = db.Column(db.String(200), unique=True, nullable=False)
+
+    login_id = db.Column(db.String(50), unique=True, nullable=True)
+
     password = db.Column(db.String(255), nullable=False)
+
     role = db.Column(db.String(20), nullable=False)
+
+    child_prn = db.Column(db.String(30), nullable=True)
 
     projects = db.relationship("Project", back_populates="owner")
 
@@ -82,7 +83,6 @@ class User(db.Model, UserMixin):
         foreign_keys="ProjectRequest.requester_id",
         back_populates="requester"
     )
-
 
 # ---------------- PROJECT MODEL ----------------
 
@@ -316,6 +316,7 @@ def about():
     return render_template("about.html")
 
 
+
 # ---------------- LOGIN SYSTEM ----------------
 
 @app.route("/login", methods=["GET", "POST"])
@@ -326,33 +327,29 @@ def login():
 
     if request.method == "POST":
 
-        email = (request.form.get("email") or "").strip().lower()
+        login_id = (request.form.get("login_id") or "").strip()
         password = request.form.get("password") or ""
         selected_role = (request.form.get("role") or "").strip().lower()
 
-        if not email or not password or not selected_role:
+        if not login_id or not password or not selected_role:
             flash("Please fill in all login fields.", "danger")
             return redirect(url_for("login"))
 
-        if selected_role not in ["student", "faculty", "hod", "parent"]:
+        if selected_role not in ["student", "faculty", "hod", "parent", "superadmin"]:
             flash("Please select a valid account type.", "danger")
             return redirect(url_for("login"))
 
-        user = User.query.filter_by(email=email).first()
+        user = User.query.filter_by(login_id=login_id).first()
 
         if not user or not check_password_hash(user.password, password):
-            flash("Invalid email or password.", "danger")
+            flash("Invalid login ID or password.", "danger")
             return redirect(url_for("login"))
 
         if (user.role or "").strip().lower() != selected_role:
-            flash(
-                "Selected account type does not match your registered role.",
-                "danger"
-            )
+            flash("Selected account type does not match your account.", "danger")
             return redirect(url_for("login"))
 
         login_user(user)
-
         flash(f"Welcome back, {user.name}!", "success")
 
         return redirect(url_for("dashboard"))
@@ -368,35 +365,35 @@ def register():
     if request.method == "POST":
 
         name = (request.form.get("name") or "").strip()
-        email = (request.form.get("email") or "").strip().lower()
+        prn = (request.form.get("prn") or "").strip()
         password = request.form.get("password") or ""
-        role = (request.form.get("role") or "").strip().lower()
+        role = (request.form.get("role") or "student").strip().lower()
 
-        if not name or not email or not password or not role:
+        if not name or not prn or not password:
             flash("Please fill in all registration fields.", "danger")
             return redirect(url_for("register"))
 
-        # Public registration is only for students and faculty.
-        if role not in ["student", "faculty"]:
+        # Public registration is only for students.
+        if role != "student":
             flash(
-                "HOD and Parent accounts must be created through an approved process.",
+                "Only student registration is allowed here.",
                 "danger"
             )
             return redirect(url_for("register"))
 
-        existing_user = User.query.filter_by(email=email).first()
+        existing_user = User.query.filter_by(login_id=prn).first()
 
         if existing_user:
-            flash("An account with this email already exists.", "danger")
+            flash("This PRN is already registered.", "danger")
             return redirect(url_for("register"))
 
         hashed_password = generate_password_hash(password)
 
         new_user = User(
             name=name,
-            email=email,
+            login_id=prn,
             password=hashed_password,
-            role=role
+            role="student"
         )
 
         db.session.add(new_user)
@@ -409,7 +406,6 @@ def register():
         return redirect(url_for("dashboard"))
 
     return render_template("register.html")
-
 
 # ---------------- DASHBOARD ROUTING ----------------
 
@@ -430,6 +426,9 @@ def dashboard():
 
     elif role == "parent":
         return redirect(url_for("parent_dashboard"))
+
+    elif role == "superadmin":
+        return redirect(url_for("superadmin_dashboard"))
 
     abort(403)
 
@@ -500,7 +499,19 @@ def parent_dashboard():
         role="Parent",
         dashboard_type="parent"
     )
+# ---------------- SUPER ADMIN DASHBOARD ----------------
 
+@app.route("/superadmin/dashboard")
+@login_required
+def superadmin_dashboard():
+
+    if current_user.role.strip().lower() != "superadmin":
+        abort(403)
+
+    return render_template(
+        "superadmin_dashboard.html",
+        name=current_user.name
+    )
 
 # ---------------- PROJECTS PAGE ----------------
 
@@ -1184,6 +1195,37 @@ def logout():
 
     return redirect(url_for("login"))
 
+# ---------------- CHANGE PASSWORD ----------------
+
+@app.route("/change-password", methods=["GET", "POST"])
+@login_required
+def change_password():
+
+    if request.method == "POST":
+
+        current_password = request.form.get("current_password")
+        new_password = request.form.get("new_password")
+        confirm_password = request.form.get("confirm_password")
+
+        if not check_password_hash(current_user.password, current_password):
+            flash("Current password is incorrect.", "danger")
+            return redirect(url_for("change_password"))
+
+        if new_password != confirm_password:
+            flash("New passwords do not match.", "danger")
+            return redirect(url_for("change_password"))
+
+        if len(new_password) < 7:
+            flash("Password must contain at least 7 characters.", "danger")
+            return redirect(url_for("change_password"))
+
+        current_user.password = generate_password_hash(new_password)
+        db.session.commit()
+
+        flash("Password changed successfully!", "success")
+        return redirect(url_for("dashboard"))
+
+    return render_template("change_password.html")
 
 # ---------------- RUN APPLICATION ----------------
 

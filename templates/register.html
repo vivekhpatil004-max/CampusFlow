@@ -1,38 +1,148 @@
-<!DOCTYPE HTML>
-<html>
-    <head>
-        <title>CampusFlow</title>
-    </head>
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>CampusFlow | Student Registration</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f0f4f8;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .register-container {
+            width: 350px;
+            padding: 30px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+
+        h1, h2 {
+            text-align: center;
+        }
+
+        h1 {
+            color: #2563eb;
+        }
+
+        input {
+            width: 100%;
+            padding: 11px;
+            margin: 8px 0 18px;
+            box-sizing: border-box;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        label {
+            font-weight: bold;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        .message {
+            padding: 10px;
+            margin-bottom: 15px;
+            border-radius: 5px;
+        }
+
+        .danger {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .success {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        p {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        a {
+            color: #2563eb;
+            text-decoration: none;
+        }
+    </style>
+</head>
+
 <body>
-    <h1>CampusFlow</h1>
-    <h2>Create Your Account</h2>
 
-    <form method="POST" action="/register">
+    <div class="register-container">
 
-        <label>Name:</label>
-        <input type="text" name="name" placeholder="Enter your name" required>
-        <br><br>
+        <h1>CampusFlow</h1>
+        <h2>Student Registration</h2>
 
-        <label>Email:</label>
-        <input type="email" name="email" placeholder="Enter your email" required>
-        <br><br>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="message {{ category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
 
-       <label>Password:</label>
-       <input type="password" name="password" placeholder="Create your password" required>
-       <br><br>
-       
-       <label>Role:</label>
-       <select name="role" required>
-            <option value="">Select your role</option>
-            <option value="Student">Student</option>
-            <option value="Faculty">Faculty</option>
+        <form method="POST" action="{{ url_for('register') }}">
 
-       </select>
-       <br><br>
+            <label>Student Name:</label>
+            <input
+                type="text"
+                name="name"
+                placeholder="Enter your name"
+                required
+            >
 
-       <button type="submit">Register</button>
-    </form>
+            <label>PRN:</label>
+            <input
+                type="text"
+                name="prn"
+                placeholder="Enter your PRN"
+                required
+            >
 
-    <p>Already have an account?<a href="/login"> Login</a></p>
-</body>   
+            <label>Password:</label>
+            <input
+                type="password"
+                name="password"
+                placeholder="Create your password"
+                required
+            >
+
+            <button type="submit">Register</button>
+
+        </form>
+
+        <p>
+            Already have an account?
+            <a href="{{ url_for('login') }}">Login</a>
+        </p>
+
+    </div>
+
+</body>
 </html>
