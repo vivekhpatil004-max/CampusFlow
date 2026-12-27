@@ -30,7 +30,6 @@ app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
 
 db = SQLAlchemy(app)
 
-
 # ---------------- ACADEMIC CALENDAR UPLOAD SETTINGS ----------------
 
 CALENDAR_UPLOAD_FOLDER = os.path.join(
@@ -40,6 +39,17 @@ CALENDAR_UPLOAD_FOLDER = os.path.join(
 os.makedirs(CALENDAR_UPLOAD_FOLDER, exist_ok=True)
 
 ALLOWED_CALENDAR_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
+
+
+# ---------------- HOME PAGE PLACEMENT IMAGE SETTINGS ----------------
+
+PLACEMENT_UPLOAD_FOLDER = os.path.join(
+    app.root_path, "static", "uploads", "placement_images"
+)
+
+os.makedirs(PLACEMENT_UPLOAD_FOLDER, exist_ok=True)
+
+ALLOWED_PLACEMENT_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
 
 
 # ---------------- ACHIEVEMENT UPLOAD SETTINGS ----------------
@@ -52,6 +62,103 @@ os.makedirs(ACHIEVEMENT_UPLOAD_FOLDER, exist_ok=True)
 
 ALLOWED_ACHIEVEMENT_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
 
+# ---------------- UPLOAD HOME PAGE PLACEMENT IMAGE ----------------
+
+@app.route("/upload-placement-image", methods=["POST"])
+@login_required
+def upload_placement_image():
+
+    if current_user.role.strip().lower() != "faculty":
+        abort(403)
+
+    if "placement_image" not in request.files:
+        flash("Please select an image.", "danger")
+        return redirect(url_for("faculty_dashboard"))
+
+    file = request.files["placement_image"]
+
+    if file.filename == "":
+        flash("No image selected.", "danger")
+        return redirect(url_for("faculty_dashboard"))
+
+    filename = secure_filename(file.filename)
+
+    extension = (
+        filename.rsplit(".", 1)[-1].lower()
+        if "." in filename else ""
+    )
+
+    if extension not in ALLOWED_PLACEMENT_EXTENSIONS:
+        flash("Only PNG, JPG, JPEG and WEBP images are allowed.", "danger")
+        return redirect(url_for("faculty_dashboard"))
+
+    unique_filename = f"{uuid.uuid4().hex}.{extension}"
+
+    file.save(
+        os.path.join(PLACEMENT_UPLOAD_FOLDER, unique_filename)
+    )
+
+    new_image = HomePagePlacementImage(
+        image_name=unique_filename,
+        uploaded_by=current_user.id
+    )
+
+    db.session.add(new_image)
+    db.session.commit()
+
+    flash("Student placement image uploaded successfully!", "success")
+
+    return redirect(url_for("faculty_dashboard"))
+
+# ---------------- MANAGE PLACEMENT IMAGES ----------------
+
+@app.route("/manage-placement-images")
+@login_required
+def manage_placement_images():
+
+    if current_user.role.strip().lower() != "faculty":
+        abort(403)
+
+    images = HomePagePlacementImage.query.filter_by(
+        uploaded_by=current_user.id
+    ).order_by(
+        HomePagePlacementImage.upload_date.desc()
+    ).all()
+
+    return render_template(
+        "manage_placement_images.html",
+        images=images
+    )
+
+
+# ---------------- DELETE PLACEMENT IMAGE ----------------
+
+@app.route("/delete-placement-image/<int:image_id>", methods=["POST"])
+@login_required
+def delete_placement_image(image_id):
+
+    if current_user.role.strip().lower() != "faculty":
+        abort(403)
+
+    image = HomePagePlacementImage.query.filter_by(
+        id=image_id,
+        uploaded_by=current_user.id
+    ).first_or_404()
+
+    image_path = os.path.join(
+        PLACEMENT_UPLOAD_FOLDER,
+        image.image_name
+    )
+
+    if os.path.exists(image_path):
+        os.remove(image_path)
+
+    db.session.delete(image)
+    db.session.commit()
+
+    flash("Placement image deleted successfully!", "success")
+
+    return redirect(url_for("manage_placement_images"))
 
 # ---------------- LOGIN MANAGER ----------------
 
@@ -231,6 +338,48 @@ class AcademicCalendar(db.Model):
 
     faculty = db.relationship("User")
 
+# ---------------- HOME PAGE PLACEMENT IMAGES MODEL ----------------
+
+class HomePagePlacementImage(db.Model):
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    image_name = db.Column(db.String(255), nullable=False)
+
+    uploaded_by = db.Column(
+        db.Integer,
+        db.ForeignKey("user.id"),
+        nullable=False
+    )
+
+    upload_date = db.Column(
+        db.DateTime,
+        nullable=False,
+        default=db.func.current_timestamp()
+    )
+
+    faculty = db.relationship("User")
+
+# ---------------- FACULTY GALLERY MODEL ----------------
+
+class GalleryImage(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+
+    image_name = db.Column(db.String(255), nullable=False)
+
+    uploaded_by = db.Column(
+        db.Integer,
+        db.ForeignKey("user.id"),
+        nullable=False
+    )
+
+    upload_date = db.Column(
+        db.DateTime,
+        nullable=False,
+        default=db.func.current_timestamp()
+    )
+
+    faculty = db.relationship("User")
 
 # ---------------- ACHIEVEMENT MODEL ----------------
 
@@ -306,7 +455,15 @@ def load_user(user_id):
 
 @app.route("/")
 def home():
-    return render_template("index.html")
+
+    placement_images = HomePagePlacementImage.query.order_by(
+        HomePagePlacementImage.upload_date.desc()
+    ).all()
+
+    return render_template(
+        "index.html",
+        placement_images=placement_images
+    )
 
 
 # ---------------- ABOUT PAGE ----------------
@@ -359,8 +516,14 @@ def login():
 
 # ---------------- REGISTRATION SYSTEM ----------------
 
+
 @app.route("/register", methods=["GET", "POST"])
+@login_required
 def register():
+
+    # Only Admin can access registration
+    if current_user.role.strip().lower() != "superadmin":
+        abort(403)
 
     if request.method == "POST":
 
@@ -373,12 +536,12 @@ def register():
             flash("Please fill in all registration fields.", "danger")
             return redirect(url_for("register"))
 
-        # Public registration is only for students.
         if role != "student":
-            flash(
-                "Only student registration is allowed here.",
-                "danger"
-            )
+            flash("Only student registration is available currently.", "danger")
+            return redirect(url_for("register"))
+
+        if len(password) < 7:
+            flash("Password must contain at least 7 characters.", "danger")
             return redirect(url_for("register"))
 
         existing_user = User.query.filter_by(login_id=prn).first()
@@ -399,13 +562,70 @@ def register():
         db.session.add(new_user)
         db.session.commit()
 
-        login_user(new_user)
+        flash("Student account created successfully!", "success")
 
-        flash("Registration successful!", "success")
-
-        return redirect(url_for("dashboard"))
+        return redirect(url_for("register"))
 
     return render_template("register.html")
+
+
+# ---------------- ADMIN: REGISTER FACULTY ----------------
+
+@app.route("/register-faculty", methods=["GET", "POST"])
+@login_required
+def register_faculty():
+
+    # Only Admin can register faculty
+    if current_user.role.strip().lower() != "superadmin":
+        abort(403)
+
+    if request.method == "POST":
+
+        name = (request.form.get("name") or "").strip()
+        teacher_id = (request.form.get("teacher_id") or "").strip()
+        password = request.form.get("password") or ""
+
+        if not name or not teacher_id or not password:
+            flash("Please fill in all fields.", "danger")
+            return redirect(url_for("register_faculty"))
+
+        if len(password) < 7:
+            flash("Password must contain at least 7 characters.", "danger")
+            return redirect(url_for("register_faculty"))
+
+        # Check faculty account limit
+        faculty_count = User.query.filter_by(role="faculty").count()
+
+        if faculty_count >= 22:
+            flash("Maximum limit of 22 faculty accounts reached.", "danger")
+            return redirect(url_for("register_faculty"))
+
+        # Check duplicate Teacher ID
+        existing_user = User.query.filter_by(login_id=teacher_id).first()
+
+        if existing_user:
+            flash("This Teacher ID is already registered.", "danger")
+            return redirect(url_for("register_faculty"))
+
+        new_faculty = User(
+            name=name,
+            login_id=teacher_id,
+            password=generate_password_hash(password),
+            role="faculty"
+        )
+
+        db.session.add(new_faculty)
+        db.session.commit()
+
+        flash("Faculty account created successfully!", "success")
+        return redirect(url_for("register_faculty"))
+
+    faculty_count = User.query.filter_by(role="faculty").count()
+
+    return render_template(
+        "register_faculty.html",
+        faculty_count=faculty_count
+    )
 
 # ---------------- DASHBOARD ROUTING ----------------
 
