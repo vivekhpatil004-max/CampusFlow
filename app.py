@@ -442,7 +442,72 @@ class AchievementReaction(db.Model):
             name="unique_achievement_reaction"
         ),
     )
+# ---------------- ACADEMIC RECORD MODEL ----------------
 
+class AcademicRecord(db.Model):
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    student_id = db.Column(
+        db.Integer,
+        db.ForeignKey("user.id"),
+        nullable=False
+    )
+
+    semester = db.Column(
+        db.Integer,
+        nullable=False
+    )
+
+    pointer = db.Column(
+        db.Float,
+        nullable=False
+    )
+
+    semester_credits = db.Column(
+        db.Float,
+        nullable=True
+    )
+
+    student = db.relationship("User")
+
+    __table_args__ = (
+        db.UniqueConstraint(
+            "student_id",
+            "semester",
+            name="unique_student_semester_record"
+        ),
+    )
+
+
+# ---------------- BACKLOG SUBJECT MODEL ----------------
+
+class BacklogSubject(db.Model):
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    student_id = db.Column(
+        db.Integer,
+        db.ForeignKey("user.id"),
+        nullable=False
+    )
+
+    semester = db.Column(
+        db.Integer,
+        nullable=False
+    )
+
+    subject_name = db.Column(
+        db.String(150),
+        nullable=False
+    )
+
+    status = db.Column(
+        db.String(20),
+        nullable=False
+    )
+
+    student = db.relationship("User")
 
 # ---------------- USER LOADER ----------------
 
@@ -1146,8 +1211,62 @@ def update_project_request(request_id, action):
     db.session.commit()
 
     return redirect(url_for("my_project_requests"))
+# ---------------- FACULTY UPLOAD ACADEMIC DATA ----------------
 
+@app.route("/upload-academic-data", methods=["GET", "POST"])
+@login_required
+def upload_academic_data():
 
+    if current_user.role.strip().lower() != "faculty":
+        abort(403)
+
+    return render_template("upload_academic_data.html")
+# ---------------- ACADEMIC GROWTH ----------------
+
+@app.route("/academic-growth")
+@login_required
+def academic_growth():
+
+    role = current_user.role.strip().lower()
+
+    if role == "student":
+
+        student_id = current_user.id
+        student_name = current_user.name
+
+    elif role == "parent":
+
+        if not current_user.child_prn:
+            abort(403)
+
+        child = User.query.filter_by(
+            login_id=current_user.child_prn,
+            role="student"
+        ).first()
+
+        if not child:
+            abort(404)
+
+        student_id = child.id
+        student_name = child.name
+
+    else:
+        abort(403)
+
+    records = AcademicRecord.query.filter_by(
+        student_id=student_id
+    ).order_by(AcademicRecord.semester).all()
+
+    backlogs = BacklogSubject.query.filter_by(
+        student_id=student_id
+    ).order_by(BacklogSubject.semester).all()
+
+    return render_template(
+        "academic_growth.html",
+        records=records,
+        backlogs=backlogs,
+        name=student_name
+    )
 # ---------------- ANNUAL ACADEMIC CALENDAR ----------------
 
 @app.route("/academic-calendar")

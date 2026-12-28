@@ -160,24 +160,45 @@
             </div>
 
 
-            <!-- ACADEMIC GROWTH -->
+            
+            <!-- ACADEMIC GROWTH CARD -->
+
             <div class="col-md-6 col-lg-4">
-                <div class="card shadow-sm growth-card compact-card">
-                    <div class="card-body">
+                 <div class="card shadow-sm h-100 growth-card">
+                     <div class="card-body">
 
-                        <h5 class="card-title">Academic Growth</h5>
+                      <h5 class="card-title">Academic Growth</h5>
 
-                        <p class="card-text">
-                            Monitor your academic performance and progress.
-                        </p>
+                     {% if dashboard_type == 'faculty' %}
 
-                        <a href="#" class="btn btn-primary">
-                            View Progress
-                        </a>
+                          <p class="card-text">
+                              Upload and manage students' semester-wise
+                             academic records, pointers and backlog details.
+                          </p>
+
+                           <a href="{{ url_for('upload_academic_data') }}"
+                              class="btn btn-primary">
+                               Upload Student Data
+                            </a>
+
+                       {% elif dashboard_type == 'student' or dashboard_type == 'parent' %}
+
+                           <p class="card-text">
+                              Track semester-wise academic performance,
+                              pointers, CGPA and backlog details.
+                         </p>
+
+                           <a href="{{ url_for('academic_growth') }}"
+                              class="btn btn-primary">
+                             View Academic Growth
+                          </a>
+
+                       {% endif %}
 
                     </div>
-                </div>
-            </div>
+              </div>
+           </div>
+
 
 
             <!-- PENDING LAB WORK / ASSIGNMENTS -->
